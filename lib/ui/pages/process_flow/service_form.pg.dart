@@ -469,12 +469,13 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
             }
 
             if (snapshot.isSuccessful) {
+              _payeeEvent = null;
               // Keep the biometric credentials in sync after a PIN/password
               // change — but only persist while the matching biometric is
               // enabled (never store a secret the user hasn't opted into).
               await _syncBiometricSecretAfterChange();
+              if (!mounted) return;
 
-              _payeeEvent = null;
               AppState.notifyDataChanged();
               MessageUtil.displaySuccessDialog(
                 context,
