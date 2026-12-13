@@ -86,21 +86,32 @@ class _ExistingDeviceLoginPageState extends State<ExistingDeviceLoginPage> {
     }
   }
 
-  /// Keeps the just-used password for biometric sign-in when it's enabled.
+  /// Remembers the just-used password for biometric sign-in.
+  ///
+  /// If biometric login is already on, it's written straight to the
+  /// biometric-gated store. If not, it's held **in memory only** so enabling
+  /// biometric login later this session can seed that store immediately — the
+  /// password is never persisted while biometrics is off.
   Future<void> _rememberPasswordForBiometric(String password) async {
     if (password.isEmpty) return;
-    await BiometricUtil.saveLoginPassword(password);
+    if (await BiometricUtil.isLoginEnabled) {
+      await BiometricUtil.saveLoginPassword(password);
+      AppState.pendingLoginPassword = null;
+    } else {
+      AppState.pendingLoginPassword = password;
+    }
   }
 
   /// Runs the biometric unlock right here instead of navigating to a separate
   /// page — this page already has the password field, avatar, and login
   /// listener it needs.
   Future<void> _biometricUnlock() async {
+    // Reading the stored password triggers the biometric prompt itself.
     final password = await BiometricUtil.readLoginPassword();
     if (!mounted) return;
 
-    // Nothing stored to replay yet — point the user at the password field
-    // already on this page rather than sending them anywhere.
+    // Nothing stored to replay yet (or the prompt was cancelled) — point the
+    // user at the password field already on this page.
     if (password == null || password.isEmpty) {
       final l10n = AppLocalizations.of(context)!;
       MessageUtil.displayActionDialog(
@@ -112,11 +123,6 @@ class _ExistingDeviceLoginPageState extends State<ExistingDeviceLoginPage> {
       );
       return;
     }
-
-    final result = await BiometricUtil.authenticate(
-      AppLocalizations.of(context)!.securityUnlockBigPay,
-    );
-    if (!mounted || result != BiometricResult.success) return;
 
     _loginEvent = context.dispatchProcess(
       ExistingLoginAction(

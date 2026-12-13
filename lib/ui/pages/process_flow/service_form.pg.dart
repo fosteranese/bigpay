@@ -165,6 +165,30 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
     _recomputeCanSubmit();
   }
 
+  /// After a PIN/password change, mirror the new value into the biometric store
+  /// — only when that biometric is enabled. When login biometrics is off, the
+  /// new password is kept in memory so enabling it later this session seeds the
+  /// store with the *correct* (new) password.
+  Future<void> _syncBiometricSecretAfterChange() async {
+    final formId = widget.formData.form?.formId;
+    if (_formItems.isEmpty) return;
+    final value = _formItems.last.$2.text.trim();
+    if (value.isEmpty) return;
+
+    if (formId == FormConst.changePin || formId == FormConst.resetPin) {
+      if (await BiometricUtil.isTransactionEnabled) {
+        await BiometricUtil.savePin(value);
+      }
+    } else if (formId == FormConst.changePassword) {
+      if (await BiometricUtil.isLoginEnabled) {
+        await BiometricUtil.saveLoginPassword(value);
+        AppState.pendingLoginPassword = null;
+      } else {
+        AppState.pendingLoginPassword = value;
+      }
+    }
+  }
+
   /// [GeneralFlowForm.requireVerification] decides the route from here,
   /// matching umb's `ProcessFormController.submit`: a form that requires
   /// verification is verified on the backend first, with the confirmation it
@@ -436,7 +460,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
         ),
         ProcessListenerConfig<bool>(
           event: () => _payeeEvent,
-          listener: (context, snapshot) {
+          listener: (context, snapshot) async {
             if (snapshot.isLoading) {
               MessageUtil.displayLoading(context);
               return;
@@ -445,21 +469,10 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
             }
 
             if (snapshot.isSuccessful) {
-              // Save the PIN/password to the device's secure storage if this was a
-              // change/reset flow, so the user can log in with biometrics next time.
-              if ([
-                FormConst.changePin,
-                FormConst.resetPin,
-              ].contains(widget.formData.form?.formId)) {
-                BiometricUtil.savePin(
-                  _formItems.last.$2.text.trim(),
-                );
-              } else if (widget.formData.form?.formId ==
-                  FormConst.changePassword) {
-                BiometricUtil.saveLoginPassword(
-                  _formItems.last.$2.text.trim(),
-                );
-              }
+              // Keep the biometric credentials in sync after a PIN/password
+              // change — but only persist while the matching biometric is
+              // enabled (never store a secret the user hasn't opted into).
+              await _syncBiometricSecretAfterChange();
 
               _payeeEvent = null;
               AppState.notifyDataChanged();

@@ -36,6 +36,12 @@ class EncryptionUtil {
 
   /// Built once, on first use.
   ///
+  /// Note: the RSA wrap uses PKCS#1 v1.5, which the server's key-unwrap must
+  /// match. Moving to OAEP (preferred) is a **coordinated client+server**
+  /// change — switching only the client would make every request undecryptable.
+  /// Track it as: client `RSAEncoding.OAEP` + server OAEP decrypt, deployed
+  /// together.
+  ///
   /// The key is a compile-time constant, but parsing it walks an XML document
   /// and rebuilds two BigInts from hex, and the RSA engine behind the encrypter
   /// is not cheap to construct either. `encryptRSA` runs twice per request, so

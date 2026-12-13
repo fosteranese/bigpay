@@ -67,6 +67,49 @@ class MainRemote {
     return IOClient(client);
   }
 
+  /// Keys whose values must never appear in a log line — card data, PINs,
+  /// passwords and session/access tokens.
+  static const _redactedKeys = {
+    'cardnumber',
+    'cvv',
+    'cvv2',
+    'pin',
+    'password',
+    'newpassword',
+    'confirmpassword',
+    'token',
+    'accesstoken',
+    'cardtoken',
+    'refreshtoken',
+    'sessionid',
+    'secretanswer',
+    'otp',
+  };
+
+  /// Masks sensitive fields in a request/response body before it is logged.
+  /// Never throws — a body that isn't JSON is hidden entirely.
+  static String _redactForLog(String body) {
+    try {
+      return json.encode(_redactValue(json.decode(body)));
+    } catch (_) {
+      return '***';
+    }
+  }
+
+  static dynamic _redactValue(dynamic value) {
+    if (value is Map) {
+      return value.map((key, v) {
+        final name = key.toString().toLowerCase();
+        return MapEntry(
+          key,
+          _redactedKeys.contains(name) ? '***' : _redactValue(v),
+        );
+      });
+    }
+    if (value is List) return value.map(_redactValue).toList();
+    return value;
+  }
+
   Future<Map<String, dynamic>> _formatRequestPayload({
     required String path,
     required Map<String, dynamic>? body,
@@ -92,7 +135,9 @@ class MainRemote {
 
     if (encrypt) {
       final jsonText = json.encode(data);
-      logger.i(jsonText);
+      // Redact card/PIN/credential fields before logging — debug logs must
+      // never carry a PAN, CVV, PIN, password or session token.
+      logger.i(_redactForLog(jsonText));
       final (String cipher, Key key, IV iv) = await EncryptionUtil.encrypt(
         jsonText,
       );
@@ -122,7 +167,7 @@ class MainRemote {
           )
         : cipherText;
 
-    logger.i(responseBody);
+    logger.i(_redactForLog(responseBody));
 
     var info = json.decode(responseBody);
     var result = Response<dynamic>(

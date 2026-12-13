@@ -59,12 +59,7 @@ class _PinAuthenticatorState extends State<PinAuthenticator> {
   }
 
   Future<void> _authenticateWithBiometric() async {
-    final l10n = AppLocalizations.of(context)!;
-    final result = await BiometricUtil.authenticate(
-      l10n.authBiometricTransactionReason,
-    );
-    if (result != BiometricResult.success) return;
-
+    // Reading the stored PIN triggers the biometric prompt itself.
     final pin = await BiometricUtil.readPin();
     if (!mounted || pin == null || pin.isEmpty) return;
 

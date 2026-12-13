@@ -10,6 +10,7 @@ import 'package:bigpay/data/database/db.dart';
 import 'package:bigpay/logger.dart';
 import 'package:bigpay/utils/app.util.dart';
 import 'package:bigpay/utils/app_state.util.dart';
+import 'package:bigpay/utils/biometric.util.dart';
 import 'package:bigpay/utils/connectivity.util.dart';
 import 'package:bigpay/utils/security.util.dart';
 
@@ -30,6 +31,9 @@ void bootstrap() {
       await AppState.loadTheme();
       await AppState.loadLocale();
       await AppState.loadDefaultSource();
+      // Purge any PIN/password older builds left in the Hive box — secrets now
+      // live in biometric-gated storage.
+      await BiometricUtil.purgeLegacySecrets();
       ConnectivityUtil.init();
 
       // Runtime app self-protection (root/jailbreak, hooks, tampering, …).

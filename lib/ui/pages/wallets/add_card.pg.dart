@@ -125,11 +125,19 @@ class _AddCardPageState extends State<AddCardPage>
         'accessToken=${initiate.accessToken.isNotEmpty}',
       );
 
-      // Device data collection (hidden headless webview).
-      await Card3DsWebview.collectDeviceData(
-        deviceDataCollectionUrl: initiate.deviceDataCollectionUrl,
-        accessToken: initiate.accessToken,
-      );
+      // Device data collection (hidden headless webview). Only hand a trusted,
+      // HTTPS Cybersource/Cardinal URL to it — the JWT it posts must never go
+      // to an unexpected host.
+      if (initiate.deviceDataCollectionUrl.isNotEmpty) {
+        if (!isAllowedCardUrl(initiate.deviceDataCollectionUrl)) {
+          _finish(success: false, message: 'Card verification failed');
+          return;
+        }
+        await Card3DsWebview.collectDeviceData(
+          deviceDataCollectionUrl: initiate.deviceDataCollectionUrl,
+          accessToken: initiate.accessToken,
+        );
+      }
 
       final enroll = await CardRemote.enroll(
         initiate.id,
@@ -150,6 +158,12 @@ class _AddCardPageState extends State<AddCardPage>
 
       final stepUpUrl = enroll.stepUpUrl;
       if (stepUpUrl == null || stepUpUrl.isEmpty) {
+        _finish(success: false, message: 'Card verification failed');
+        return;
+      }
+      // The challenge page is loaded in a webview — only a trusted HTTPS
+      // Cybersource/Cardinal URL may be rendered.
+      if (!isAllowedCardUrl(stepUpUrl)) {
         _finish(success: false, message: 'Card verification failed');
         return;
       }

@@ -1,5 +1,7 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 
+import 'package:bigpay/logger.dart';
 import 'package:bigpay/utils/app_state.util.dart';
 
 /// Outcome of a biometric prompt — lets callers tell a user cancel/failure
@@ -8,9 +10,18 @@ enum BiometricResult { success, failed, unavailable }
 
 /// Device biometrics plus the persisted "biometric enabled" settings.
 ///
-/// The flags and the saved PIN live in [AppState.db] — an encrypted Hive box —
-/// so the PIN captured when biometrics are enabled can be replayed after a
-/// successful fingerprint/Face ID at login or transaction time.
+/// The flags live in [AppState.db] (an encrypted Hive box). The actual secrets
+/// — the login password and the transaction PIN — live in a **biometric-gated**
+/// store ([_secrets]) instead:
+///
+/// * iOS: a Keychain item with `biometryCurrentSet`, read only after Face ID /
+///   Touch ID, invalidated if the enrolled biometrics change.
+/// * Android: a Keystore-backed store that requires user authentication per
+///   operation.
+///
+/// So the password/PIN cannot be decrypted merely because the app (or a rooted
+/// device with file access) can open the Hive box — a live biometric is
+/// required. This is the app-side mitigation for storing credentials locally.
 class BiometricUtil {
   BiometricUtil._();
 
@@ -20,6 +31,20 @@ class BiometricUtil {
   static const _transactionKey = 'biometric-transaction';
   static const _pinKey = 'biometric-pin';
   static const _passwordKey = 'biometric-password';
+
+  static final _secrets = FlutterSecureStorage(
+    iOptions: const IOSOptions(
+      // Inaccessible without the passcode, non-migrating, and gated by the
+      // currently enrolled biometrics.
+      accessibility: KeychainAccessibility.passcode,
+      accessControlFlags: [AccessControlFlag.biometryCurrentSet],
+    ),
+    aOptions: const AndroidOptions.biometric(
+      enforceBiometrics: true,
+      requireBiometricsPerOperation: true,
+      biometricPromptTitle: 'Unlock BigPay',
+    ),
+  );
 
   /// Whether the device can authenticate at all. Lenient (OR) — the real gate
   /// is [authenticate], which reports whether biometrics are actually enrolled.
@@ -48,7 +73,6 @@ class BiometricUtil {
       final ok = await _auth.authenticate(
         localizedReason: reason,
         biometricOnly: true,
-        // sensitiveTransaction: true,
         sensitiveTransaction: false,
       );
       return ok ? BiometricResult.success : BiometricResult.failed;
@@ -83,30 +107,73 @@ class BiometricUtil {
   static Future<void> setTransactionEnabled(bool value) =>
       AppState.db.add(key: _transactionKey, payload: {'status': value});
 
-  static Future<void> savePin(String pin) =>
-      AppState.db.add(key: _pinKey, payload: {'pin': pin});
+  // --- secrets (biometric-gated store) ---
 
-  static Future<String?> readPin() async {
-    final record = await AppState.db.read(_pinKey);
-    return record?['pin'] as String?;
+  static Future<String?> _readSecret(String key) async {
+    try {
+      final value = await _secrets.read(key: key);
+      return (value == null || value.isEmpty) ? null : value;
+    } catch (e) {
+      // Prompt cancelled, biometrics unavailable, or the key was invalidated by
+      // a biometric-enrolment change. Treat as "no stored secret" so the caller
+      // falls back to manual entry.
+      logger.e('Biometric secret read failed', error: e);
+      return null;
+    }
   }
+
+  static Future<void> _writeSecret(String key, String value) async {
+    try {
+      if (value.isEmpty) {
+        await _secrets.delete(key: key);
+      } else {
+        await _secrets.write(key: key, value: value);
+      }
+    } catch (e) {
+      logger.e('Biometric secret write failed', error: e);
+    }
+  }
+
+  static Future<void> savePin(String pin) => _writeSecret(_pinKey, pin);
+
+  /// Reading the PIN requires a biometric prompt; `null` if the user cancels,
+  /// biometrics is unavailable, or nothing is stored.
+  static Future<String?> readPin() => _readSecret(_pinKey);
 
   /// The login password captured for biometric sign-in (bigpay logs in with a
   /// password, not the PIN — so login and transaction biometrics store
   /// different secrets).
   static Future<void> saveLoginPassword(String password) =>
-      AppState.db.add(key: _passwordKey, payload: {'password': password});
+      _writeSecret(_passwordKey, password);
 
-  static Future<String?> readLoginPassword() async {
-    final record = await AppState.db.read(_passwordKey);
-    return record?['password'] as String?;
+  /// Reading the password requires a biometric prompt; `null` if the user
+  /// cancels, biometrics is unavailable, or nothing is stored.
+  static Future<String?> readLoginPassword() => _readSecret(_passwordKey);
+
+  /// One-time cleanup on launch: older builds kept the PIN/password in the
+  /// general Hive box, readable whenever the app ran. Remove those copies now
+  /// that secrets live in the biometric-gated store, and drop the matching
+  /// "enabled" flag if a legacy secret existed so the UI doesn't claim
+  /// biometrics is set up when the secret is gone (the user re-enables once).
+  static Future<void> purgeLegacySecrets() async {
+    try {
+      if (await AppState.db.read(_pinKey) != null) {
+        await AppState.db.delete(_pinKey);
+        await setTransactionEnabled(false);
+      }
+      if (await AppState.db.read(_passwordKey) != null) {
+        await AppState.db.delete(_passwordKey);
+        await setLoginEnabled(false);
+      }
+    } catch (_) {}
   }
 
   /// Clears the biometric settings and the stored secrets (e.g. on logout).
   static Future<void> clear() async {
     await AppState.db.delete(_loginKey);
     await AppState.db.delete(_transactionKey);
-    await AppState.db.delete(_pinKey);
-    await AppState.db.delete(_passwordKey);
+    await _writeSecret(_pinKey, '');
+    await _writeSecret(_passwordKey, '');
+    AppState.pendingLoginPassword = null;
   }
 }

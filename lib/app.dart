@@ -188,6 +188,8 @@ class BigPayApp extends StatelessWidget {
                 // account" is what clears biometrics, since they belong to the
                 // previous user.)
                 NotificationStore.clear();
+                // Don't keep the signed-out user's password in memory.
+                AppState.pendingLoginPassword = null;
                 AppRouter.router.go(
                   ExistingDeviceLoginPage.route.path,
                 );

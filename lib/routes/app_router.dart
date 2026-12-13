@@ -8,7 +8,11 @@ import 'package:bigpay/routes/auth_routes.dart';
 import 'package:bigpay/routes/kyc_routes.dart';
 import 'package:bigpay/routes/main_shell_routes.dart';
 import 'package:bigpay/routes/root_routes.dart';
+import 'package:bigpay/ui/pages/app_error.pg.dart';
+import 'package:bigpay/ui/pages/auth/signin/existing_login.pg.dart';
 import 'package:bigpay/ui/pages/splash_screen.pg.dart';
+import 'package:bigpay/ui/pages/walkthrough.pg.dart';
+import 'package:bigpay/utils/app_state.util.dart';
 
 final appRouteObserver = RouteObserver<PageRoute<dynamic>>();
 
@@ -24,6 +28,7 @@ class AppRouter {
     navigatorKey: rootNavigatorKey,
     initialLocation: SplashScreenPage.route.path,
     observers: [appRouteObserver],
+    redirect: _authGuard,
     routes: [
       ...rootRoutes,
       authRoute,
@@ -31,6 +36,36 @@ class AppRouter {
       mainShellRoute,
     ],
   );
+
+  /// Paths reachable without a signed-in session.
+  static final Set<String> _publicExact = {
+    SplashScreenPage.route.path,
+    WalkthroughPage.route.path,
+    AppErrorPage.route.path,
+  };
+
+  /// `/auth/*` (sign in, sign up, forgot) and `/kyc/*` (signup KYC) are public.
+  static const List<String> _publicPrefixes = ['/auth', '/kyc'];
+
+  /// Centralized auth guard.
+  ///
+  /// Only blocks **unauthenticated** users from protected screens, so it can't
+  /// interfere with the splash → walkthrough → auth → logout flow. Signed-in
+  /// users are left to the app's explicit navigation (auth pages stay reachable
+  /// for "use a different account"). No deep-link schemes are registered, so
+  /// this is defense-in-depth against a programmatic navigation to a protected
+  /// route without a session.
+  static String? _authGuard(BuildContext context, GoRouterState state) {
+    if (AppState.currentUser != null) return null;
+
+    final path = state.matchedLocation;
+    final isPublic =
+        _publicExact.contains(path) ||
+        _publicPrefixes.any((p) => path == p || path.startsWith('$p/'));
+    if (isPublic) return null;
+
+    return ExistingDeviceLoginPage.route.path;
+  }
 }
 
 extension AppRouterNavigation on GoRouter {

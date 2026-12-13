@@ -19,6 +19,13 @@ class AppState {
   static late CountryWithPhoneCode gh;
   static InitializationData? data;
   static AuthData? currentUser;
+
+  /// The password from this session's password sign-in, held **in memory only**
+  /// so enabling biometric login can seed the biometric-gated store immediately
+  /// (no second password prompt). Never persisted; cleared on sign-out, account
+  /// switch, and once written to the gated store.
+  static String? pendingLoginPassword;
+
   static final db = Database();
   static final store = ProcessStore.of(db);
   static bool isLinkedMoMoWalletClosed = false;
@@ -67,6 +74,7 @@ class AppState {
     store.inputs.clear();
     currentUser = null;
     savedPhoneNumber = null;
+    pendingLoginPassword = null;
   }
 
   static const _phoneKey = 'auth-phone-number';

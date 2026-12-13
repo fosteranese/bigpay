@@ -7,6 +7,28 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 /// Outcome of the 3DS challenge, mirroring the backend's `postMessage` events.
 enum CardChallengeResult { completed, failed, cancelled }
 
+/// Hosts the 3-D Secure flow is allowed to load. Cybersource/Cardinal serve the
+/// device-data-collection and step-up endpoints; the issuing bank's ACS is
+/// loaded *inside* the Cardinal step-up page, not navigated to by the app.
+const _allowedCardHostSuffixes = <String>[
+  'cardinalcommerce.com',
+  'cardinaltrusted.com',
+  'cybersource.com',
+];
+
+/// Whether [url] is safe to hand to the 3DS webview: HTTPS and a known
+/// Cybersource/Cardinal host. Fails closed — an unexpected host is rejected
+/// rather than loaded, in case the backend ever returns a tampered URL (the
+/// app→backend channel is pinned, but this is defense-in-depth).
+bool isAllowedCardUrl(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
+  final host = uri.host.toLowerCase();
+  return _allowedCardHostSuffixes.any(
+    (suffix) => host == suffix || host.endsWith('.$suffix'),
+  );
+}
+
 /// Thin abstraction over the webview plugin used for the 3-D Secure add-card
 /// flow (Cybersource device data collection + the step-up challenge).
 ///
@@ -21,6 +43,10 @@ class Card3DsWebview {
     required String deviceDataCollectionUrl,
     required String accessToken,
   }) async {
+    // Defense-in-depth: never post the JWT to an untrusted host, even if a
+    // caller forgets to validate first.
+    if (!isAllowedCardUrl(deviceDataCollectionUrl)) return;
+
     final completer = Completer<void>();
     final headless = HeadlessInAppWebView(
       initialData: InAppWebViewInitialData(
@@ -59,6 +85,11 @@ class Card3DsWebview {
     required String accessToken,
     required String md,
   }) {
+    // Defense-in-depth: only render a trusted HTTPS Cybersource/Cardinal URL.
+    if (!isAllowedCardUrl(stepUpUrl)) {
+      return Future.value(CardChallengeResult.failed);
+    }
+
     return showGeneralDialog<CardChallengeResult>(
       context: context,
       useRootNavigator: true,

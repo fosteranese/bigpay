@@ -241,10 +241,19 @@ class _SecurityPageState extends State<SecurityPage> {
   }) async {
     if (isLogin) {
       await BiometricUtil.setLoginEnabled(enable);
-      // Login biometric replays the sign-in password (captured at login), not
-      // the PIN — so only toggle the flag, and clear the stored password when
-      // turning it off.
-      if (!enable) await BiometricUtil.saveLoginPassword('');
+      if (enable) {
+        // Seed the gated store from the password captured at sign-in this
+        // session, so biometric sign-in works immediately instead of only
+        // after another password login.
+        final pending = AppState.pendingLoginPassword;
+        if (pending != null && pending.isNotEmpty) {
+          await BiometricUtil.saveLoginPassword(pending);
+          AppState.pendingLoginPassword = null;
+        }
+      } else {
+        await BiometricUtil.saveLoginPassword('');
+        AppState.pendingLoginPassword = null;
+      }
     } else {
       await BiometricUtil.setTransactionEnabled(enable);
       if (enable && pin != null) {

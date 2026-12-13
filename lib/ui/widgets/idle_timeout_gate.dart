@@ -19,10 +19,10 @@ import 'package:bigpay/utils/app_state.util.dart';
 /// Behavior:
 /// * Duration comes from `IDLE_TIMEOUT_MINUTES` in the environment (default 3
 ///   minutes in `.env`); a configured value of `0` disables the timeout.
-/// * Only counts while a user is signed in ([AppState.currentUser] != null)
-///   and the app is in the foreground (`AppLifecycleState.resumed`).
-/// * Backgrounding pauses the countdown; returning to the foreground resets
-///   it (a fresh session). Every pointer event resets it too.
+/// * Only counts while a user is signed in ([AppState.currentUser] != null).
+/// * Background time counts towards the timeout: if the app is away longer than
+///   the configured window the user is signed out on return, rather than
+///   resuming an unlocked session. Every pointer event resets the countdown.
 class IdleTimeoutGate extends StatefulWidget {
   const IdleTimeoutGate({super.key, required this.child});
 
@@ -41,6 +41,7 @@ class _IdleTimeoutGateState extends State<IdleTimeoutGate>
   int _remaining = 0;
   bool _signedIn = false;
   bool _loggedOut = false;
+  DateTime? _backgroundedAt;
 
   @override
   void initState() {
@@ -61,15 +62,34 @@ class _IdleTimeoutGateState extends State<IdleTimeoutGate>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Returning to the foreground starts a fresh idle window. The countdown
-    // itself only advances while the app is resumed (see [_tick]), so
-    // background time never counts towards the timeout.
     if (state == AppLifecycleState.resumed) {
-      _remaining = _timeoutSeconds;
-      // Re-arm after a previous auto-logout so a later sign-in can time out
-      // again (currentUser survives logout for the existing-device greeting,
-      // so the false→true transition in [_onTick] never re-fires).
+      final awaySince = _backgroundedAt;
+      _backgroundedAt = null;
+
+      if (awaySince != null &&
+          _timeoutSeconds > 0 &&
+          AppState.currentUser != null) {
+        final away = DateTime.now().difference(awaySince).inSeconds;
+        // Time spent in the background counts towards the idle window: coming
+        // back after the full timeout signs the user out instead of resuming
+        // an unlocked session. A shorter trip just carries the remaining time
+        // over, so the countdown is never silently reset by backgrounding.
+        if (away >= _timeoutSeconds) {
+          _loggedOut = false;
+          _remaining = 0;
+          _onTick();
+          return;
+        }
+        _remaining = (_timeoutSeconds - away).clamp(0, _timeoutSeconds);
+      }
+
       _loggedOut = false;
+      return;
+    }
+
+    // Leaving the foreground: remember when, so the time away counts.
+    if (_timeoutSeconds > 0 && AppState.currentUser != null) {
+      _backgroundedAt = DateTime.now();
     }
   }
 
