@@ -2,6 +2,15 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // FreeRASP (Talsec) ships its native RASP SDK from its own Google
+        // Artifact Registry; AGP 9 doesn't honour the plugin's own
+        // rootProject.allprojects repo injection for :app, so declare them here.
+        maven {
+            url = uri("https://europe-west3-maven.pkg.dev/talsec-artifact-repository/freerasp")
+        }
+        maven {
+            url = uri("https://europe-west3-maven.pkg.dev/talsec-artifact-repository/common")
+        }
     }
 }
 

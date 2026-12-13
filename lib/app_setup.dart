@@ -11,6 +11,7 @@ import 'package:bigpay/logger.dart';
 import 'package:bigpay/utils/app.util.dart';
 import 'package:bigpay/utils/app_state.util.dart';
 import 'package:bigpay/utils/connectivity.util.dart';
+import 'package:bigpay/utils/security.util.dart';
 
 void bootstrap() {
   runZonedGuarded(
@@ -30,6 +31,11 @@ void bootstrap() {
       await AppState.loadLocale();
       await AppState.loadDefaultSource();
       ConnectivityUtil.init();
+
+      // Runtime app self-protection (root/jailbreak, hooks, tampering, …).
+      // Started without awaiting so a slow SDK check never delays first paint;
+      // threats surface through SecurityGate.
+      unawaited(SecurityUtil.checkSecurity());
 
       await init();
 
