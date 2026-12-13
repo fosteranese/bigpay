@@ -153,6 +153,10 @@ class BigPayApp extends StatelessWidget {
             listener: (context, snapshot) {
               if (snapshot.hasData) {
                 AppState.currentUser = snapshot.data!;
+                // A fresh login — the only point that marks the session
+                // authenticated (cached startup data and the post-logout
+                // greeting both leave this false).
+                AppState.isAuthenticated = true;
                 // Before SignIn.clear() wipes it — the only place this
                 // number (as actually typed at login) is available to
                 // persist for the existing-device unlock screen next time.
@@ -190,6 +194,8 @@ class BigPayApp extends StatelessWidget {
                 NotificationStore.clear();
                 // Don't keep the signed-out user's password in memory.
                 AppState.pendingLoginPassword = null;
+                // Signed out — protected routes must now bounce.
+                AppState.isAuthenticated = false;
                 AppRouter.router.go(
                   ExistingDeviceLoginPage.route.path,
                 );

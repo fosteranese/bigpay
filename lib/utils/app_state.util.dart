@@ -20,6 +20,15 @@ class AppState {
   static InitializationData? data;
   static AuthData? currentUser;
 
+  /// Whether the user has an *authenticated* session this launch.
+  ///
+  /// Distinct from [currentUser]: that is also populated from the cached
+  /// startup response and is kept after logout for the unlock-screen greeting,
+  /// so `currentUser != null` does NOT mean "signed in". Route guards and the
+  /// idle timer must use this flag, which is set only on a fresh login and
+  /// cleared on sign-out / account switch.
+  static bool isAuthenticated = false;
+
   /// The password from this session's password sign-in, held **in memory only**
   /// so enabling biometric login can seed the biometric-gated store immediately
   /// (no second password prompt). Never persisted; cleared on sign-out, account
@@ -75,6 +84,7 @@ class AppState {
     currentUser = null;
     savedPhoneNumber = null;
     pendingLoginPassword = null;
+    isAuthenticated = false;
   }
 
   static const _phoneKey = 'auth-phone-number';

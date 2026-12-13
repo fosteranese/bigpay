@@ -55,6 +55,15 @@ class Card3DsWebview {
           accessToken: accessToken,
         ),
       ),
+      initialSettings: InAppWebViewSettings(
+        javaScriptEnabled: true,
+        // No local-file / mixed-content access for the third-party DDC page.
+        allowFileAccess: false,
+        allowContentAccess: false,
+        allowFileAccessFromFileURLs: false,
+        allowUniversalAccessFromFileURLs: false,
+        mixedContentMode: MixedContentMode.MIXED_CONTENT_NEVER_ALLOW,
+      ),
       onWebViewCreated: (controller) {
         controller.addJavaScriptHandler(
           handlerName: 'ddcComplete',
@@ -269,6 +278,14 @@ class _CardChallengeViewState extends State<_CardChallengeView> {
         initialSettings: InAppWebViewSettings(
           javaScriptEnabled: true,
           javaScriptCanOpenWindowsAutomatically: true,
+          // The challenge page is third-party (Cardinal/issuer) content. Deny
+          // local-file and mixed-content access so a compromised page can't
+          // read app files or downgrade to cleartext.
+          allowFileAccess: false,
+          allowContentAccess: false,
+          allowFileAccessFromFileURLs: false,
+          allowUniversalAccessFromFileURLs: false,
+          mixedContentMode: MixedContentMode.MIXED_CONTENT_NEVER_ALLOW,
           iframeAllow:
               "camera *; microphone *; payment *; publickey-credentials-get *; publickey-credentials-create *",
         ),

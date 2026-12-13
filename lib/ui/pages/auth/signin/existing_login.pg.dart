@@ -158,6 +158,7 @@ class _ExistingDeviceLoginPageState extends State<ExistingDeviceLoginPage> {
     // Switching accounts — drop the previous user's saved biometric secrets
     // and their notifications.
     AppState.currentUser = null;
+    AppState.isAuthenticated = false;
     SignIn.clear();
     BiometricUtil.clear();
     NotificationStore.clear();
@@ -193,6 +194,7 @@ class _ExistingDeviceLoginPageState extends State<ExistingDeviceLoginPage> {
           if (snapshot.error?.code == StatusCodeConstants.newLogin) {
             AppState.store.cache.remove(VerifyOtpLoginAction.path);
             AppState.currentUser = null;
+            AppState.isAuthenticated = false;
             SignIn.clear();
             BiometricUtil.clear();
             NotificationStore.clear();

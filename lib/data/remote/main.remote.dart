@@ -217,7 +217,7 @@ class MainRemote {
         isAuthenticated: isAuthenticated,
         encrypt: encrypt,
       );
-      logger.i(body);
+      logger.i(_redactValue(body));
 
       final payload = request['payload'];
       final iv = request.containsKey('iv') ? (request['iv'] as IV) : null;

@@ -56,7 +56,7 @@ class AppRouter {
   /// this is defense-in-depth against a programmatic navigation to a protected
   /// route without a session.
   static String? _authGuard(BuildContext context, GoRouterState state) {
-    if (AppState.currentUser != null) return null;
+    if (AppState.isAuthenticated) return null;
 
     final path = state.matchedLocation;
     final isPublic =

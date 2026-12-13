@@ -68,7 +68,7 @@ class _IdleTimeoutGateState extends State<IdleTimeoutGate>
 
       if (awaySince != null &&
           _timeoutSeconds > 0 &&
-          AppState.currentUser != null) {
+          AppState.isAuthenticated) {
         final away = DateTime.now().difference(awaySince).inSeconds;
         // Time spent in the background counts towards the idle window: coming
         // back after the full timeout signs the user out instead of resuming
@@ -88,7 +88,7 @@ class _IdleTimeoutGateState extends State<IdleTimeoutGate>
     }
 
     // Leaving the foreground: remember when, so the time away counts.
-    if (_timeoutSeconds > 0 && AppState.currentUser != null) {
+    if (_timeoutSeconds > 0 && AppState.isAuthenticated) {
       _backgroundedAt = DateTime.now();
     }
   }
@@ -102,7 +102,7 @@ class _IdleTimeoutGateState extends State<IdleTimeoutGate>
 
   void _onTick() {
     if (!mounted) return;
-    final signedIn = AppState.currentUser != null;
+    final signedIn = AppState.isAuthenticated;
     if (signedIn != _signedIn) {
       _signedIn = signedIn;
       if (signedIn) _loggedOut = false;
