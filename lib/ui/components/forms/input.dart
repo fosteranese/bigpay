@@ -81,6 +81,16 @@ class _FormInputState extends State<FormInput> {
                 readOnly: widget.readOnly,
                 focusNode: widget.focusNode,
                 obscureText: widget.isPassword,
+                // Passwords must never feed the keyboard's learned dictionary
+                // or autocorrect cache; obscuring alone doesn't guarantee it.
+                enableSuggestions: !widget.isPassword,
+                autocorrect: !widget.isPassword,
+                smartDashesType: widget.isPassword
+                    ? SmartDashesType.disabled
+                    : SmartDashesType.enabled,
+                smartQuotesType: widget.isPassword
+                    ? SmartQuotesType.disabled
+                    : SmartQuotesType.enabled,
                 controller: widget.controller,
                 keyboardType: widget.keyboardType,
                 textInputAction: _textInputAction,

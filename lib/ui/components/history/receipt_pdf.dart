@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -17,6 +19,27 @@ import 'package:bigpay/ui/theme/assets/app_images.dart';
 /// the built-in Helvetica fonts need no network font download.
 class ReceiptPdf {
   ReceiptPdf._();
+
+  /// Deletes receipt PDFs left in the temp directory by a previous share.
+  ///
+  /// The share flow writes `receipt_*.pdf` (transaction + account details) to
+  /// the cache and never removes it; clean them up on launch so they don't
+  /// linger where file-level access could read them.
+  static Future<void> cleanupStale() async {
+    try {
+      final dir = await getTemporaryDirectory();
+      await for (final entity in dir.list()) {
+        final name = entity.uri.pathSegments.last;
+        if (entity is File &&
+            name.startsWith('receipt_') &&
+            name.endsWith('.pdf')) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {
+      // Best-effort cleanup.
+    }
+  }
 
   static const _width = 575.0;
 

@@ -13,6 +13,7 @@ import 'package:bigpay/utils/app_state.util.dart';
 import 'package:bigpay/utils/biometric.util.dart';
 import 'package:bigpay/utils/connectivity.util.dart';
 import 'package:bigpay/utils/security.util.dart';
+import 'package:bigpay/ui/components/history/receipt_pdf.dart';
 
 void bootstrap() {
   runZonedGuarded(
@@ -34,6 +35,8 @@ void bootstrap() {
       // Purge any PIN/password older builds left in the Hive box — secrets now
       // live in biometric-gated storage.
       await BiometricUtil.purgeLegacySecrets();
+      // Remove receipt PDFs a previous share left in the temp directory.
+      unawaited(ReceiptPdf.cleanupStale());
       ConnectivityUtil.init();
 
       // Runtime app self-protection (root/jailbreak, hooks, tampering, …).
