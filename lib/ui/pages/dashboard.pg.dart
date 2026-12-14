@@ -64,7 +64,7 @@ class _DashboardPageState extends State<DashboardPage>
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      _blurOpacity.value = (_scrollController.offset / 80).clamp(0.0, 1.0);
+      _blurOpacity.value = _scrollController.offset > 0 ? 1.0 : 0.0;
     });
     // A wallet linked or a transaction processed elsewhere (a different
     // shell branch, so no same-navigator pop to catch) — see the

@@ -62,7 +62,7 @@ class _ListLayoutState extends State<ListLayout> {
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      _blurOpacity.value = (_scrollController.offset / 80).clamp(0.0, 1.0);
+      _blurOpacity.value = _scrollController.offset > 0 ? 1.0 : 0.0;
     });
   }
 
