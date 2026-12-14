@@ -86,7 +86,10 @@ class _DashboardLayoutState extends State<DashboardLayout> {
           end: Alignment(0.11, 1.0),
           colors: [
             AppColors.dashboardGradientStart,
-            if (isDark) AppColors.dashboardGradientMidDark else AppColors.dashboardGradientMidLight,
+            if (isDark)
+              AppColors.dashboardGradientMidDark
+            else
+              AppColors.dashboardGradientMidLight,
             bgColor,
           ],
           stops: [
@@ -177,18 +180,10 @@ class _DashboardLayoutState extends State<DashboardLayout> {
               centerTitle: false,
               flexibleSpace: ValueListenableBuilder<double>(
                 valueListenable: _blurOpacity,
-                builder: (context, blur, _) => ClipRect(
-                  child: BackdropFilter(
-                    filter: .blur(
-                      sigmaX: 60 * blur,
-                      sigmaY: 60 * blur,
-                    ),
-                    child: Container(
-                      color: AppColors.white.withValues(
-                        alpha: 0.15 * blur,
-                      ),
-                    ),
-                  ),
+                builder: (context, blur, _) => ColoredBox(
+                  // Scrim, not a scroll-blur (see list.lo.dart) — fades to the
+                  // page background as the content scrolls under the bar.
+                  color: bgColor.withValues(alpha: blur),
                 ),
               ),
             ),

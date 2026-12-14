@@ -352,18 +352,9 @@ class _DashboardPageState extends State<DashboardPage>
                     centerTitle: false,
                     flexibleSpace: ValueListenableBuilder<double>(
                       valueListenable: _blurOpacity,
-                      builder: (context, blur, _) => ClipRect(
-                        child: BackdropFilter(
-                          filter: .blur(
-                            sigmaX: 12 * blur,
-                            sigmaY: 12 * blur,
-                          ),
-                          child: Container(
-                            color: AppColors.white.withValues(
-                              alpha: 0.15 * blur,
-                            ),
-                          ),
-                        ),
+                      builder: (context, blur, _) => ColoredBox(
+                        // Scrim, not a scroll-blur (see list.lo.dart).
+                        color: context.cardBg.withValues(alpha: blur),
                       ),
                     ),
                   ),
