@@ -48,8 +48,8 @@ class _DashboardPageState extends State<DashboardPage>
     with DashboardDataRefresh {
   final _scrollController = ScrollController();
 
-  /// Drives the app-bar blur as the page scrolls. A notifier (not setState) so
-  /// scrolling repaints only the header overlay, not the whole dashboard.
+  /// Drives the app-bar glass blur as the page scrolls. A notifier (not
+  /// setState) so scrolling repaints only the header overlay.
   final ValueNotifier<double> _blurOpacity = ValueNotifier(0.0);
 
   /// Picks the bell icon: the "new" one only while something is unread.
@@ -64,7 +64,7 @@ class _DashboardPageState extends State<DashboardPage>
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      _blurOpacity.value = _scrollController.offset > 0 ? 1.0 : 0.0;
+      _blurOpacity.value = (_scrollController.offset / 80).clamp(0.0, 1.0);
     });
     // A wallet linked or a transaction processed elsewhere (a different
     // shell branch, so no same-navigator pop to catch) — see the
@@ -352,9 +352,18 @@ class _DashboardPageState extends State<DashboardPage>
                     centerTitle: false,
                     flexibleSpace: ValueListenableBuilder<double>(
                       valueListenable: _blurOpacity,
-                      builder: (context, blur, _) => ColoredBox(
-                        // Scrim, not a scroll-blur (see list.lo.dart).
-                        color: context.cardBg.withValues(alpha: blur),
+                      builder: (context, blur, _) => ClipRect(
+                        child: BackdropFilter(
+                          filter: .blur(
+                            sigmaX: 12 * blur,
+                            sigmaY: 12 * blur,
+                          ),
+                          child: Container(
+                            color: AppColors.white.withValues(
+                              alpha: 0.15 * blur,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

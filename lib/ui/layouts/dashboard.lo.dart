@@ -56,7 +56,7 @@ class _DashboardLayoutState extends State<DashboardLayout> {
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      _blurOpacity.value = _scrollController.offset > 0 ? 1.0 : 0.0;
+      _blurOpacity.value = (_scrollController.offset / 80).clamp(0.0, 1.0);
     });
   }
 
@@ -180,10 +180,18 @@ class _DashboardLayoutState extends State<DashboardLayout> {
               centerTitle: false,
               flexibleSpace: ValueListenableBuilder<double>(
                 valueListenable: _blurOpacity,
-                builder: (context, blur, _) => ColoredBox(
-                  // Scrim, not a scroll-blur (see list.lo.dart) — fades to the
-                  // page background as the content scrolls under the bar.
-                  color: bgColor.withValues(alpha: blur),
+                builder: (context, blur, _) => ClipRect(
+                  child: BackdropFilter(
+                    filter: .blur(
+                      sigmaX: 60 * blur,
+                      sigmaY: 60 * blur,
+                    ),
+                    child: Container(
+                      color: AppColors.white.withValues(
+                        alpha: 0.15 * blur,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
