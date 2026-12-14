@@ -16,7 +16,6 @@ import 'package:bigpay/models/actions/get_profile_picture_action.dart';
 import 'package:bigpay/models/actions/logout_action.dart';
 import 'package:bigpay/models/actions/startup_action.dart';
 import 'package:bigpay/routes/app_router.dart';
-import 'package:bigpay/ui/components/blur_warmup.dart';
 import 'package:bigpay/ui/components/connectivity_banner.dart';
 import 'package:bigpay/ui/components/process_builder.dart';
 import 'package:bigpay/ui/pages/app_error.pg.dart';
@@ -267,20 +266,10 @@ class BigPayApp extends StatelessWidget {
                             data: MediaQuery.of(
                               context,
                             ).copyWith(textScaler: scaler),
-                            child: Stack(
-                              children: [
-                                PrivacyShield(
-                                  child: ConnectivityBanner(
-                                    child: child ?? SizedBox.shrink(),
-                                  ),
-                                ),
-                                // Compiles the glass app bars' blur during
-                                // startup instead of on the first scroll.
-                                const Align(
-                                  alignment: Alignment.bottomCenter,
-                                  child: BlurWarmup(),
-                                ),
-                              ],
+                            child: PrivacyShield(
+                              child: ConnectivityBanner(
+                                child: child ?? SizedBox.shrink(),
+                              ),
                             ),
                           );
                         },
