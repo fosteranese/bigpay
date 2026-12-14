@@ -285,6 +285,7 @@ class _ServicesPageState extends State<ServicesPage> with DashboardDataRefresh {
                     leading: CachedNetworkImage(
                       imageUrl:
                           '${AppState.currentUser?.imageBaseUrl}${AppState.currentUser?.imageDirectory}/${item.activity?.icon}',
+                      memCacheWidth: 48,
                       width: 24,
                       height: 24,
                       placeholder: (context, url) => Icon(

@@ -285,7 +285,8 @@ class _DashboardPageState extends State<DashboardPage>
                           // picture to AppState.currentUser — here just render it
                           // (no side effects in build).
                           return GestureDetector(
-                            onTap: () => AppRouter.router.go(MorePage.route.path),
+                            onTap: () =>
+                                AppRouter.router.go(MorePage.route.path),
                             child: CircleAvatar(
                               radius: 18,
                               backgroundColor: context.avatarBg,
@@ -535,6 +536,7 @@ class ActionButton extends StatelessWidget {
             CachedNetworkImage(
               imageUrl:
                   '${AppState.currentUser?.imageBaseUrl}${AppState.currentUser?.imageDirectory}/${data.activity?.icon}',
+              memCacheWidth: 48,
               width: 24,
               height: 24,
               placeholder: (context, url) => Icon(
@@ -695,6 +697,7 @@ class FrequentServiceItem extends StatelessWidget {
             CachedNetworkImage(
               imageUrl:
                   '${AppState.currentUser?.imageBaseUrl}${AppState.currentUser?.imageDirectory}/${data.icon}',
+              memCacheWidth: (iconSize * 2).round(),
               imageBuilder: (context, imageProvider) {
                 return CircleAvatar(
                   radius: iconSize / 2,

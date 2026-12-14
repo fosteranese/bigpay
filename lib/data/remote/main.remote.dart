@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:bigpay/utils/app.util.dart';
 import 'package:bigpay/utils/app_state.util.dart';
 import 'package:encrypt/encrypt.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:http/io_client.dart';
 
@@ -136,8 +137,10 @@ class MainRemote {
     if (encrypt) {
       final jsonText = json.encode(data);
       // Redact card/PIN/credential fields before logging — debug logs must
-      // never carry a PAN, CVV, PIN, password or session token.
-      logger.i(_redactForLog(jsonText));
+      // never carry a PAN, CVV, PIN, password or session token. Guarded by
+      // kDebugMode so the redaction (a full parse+encode) doesn't run in
+      // release, where logging is discarded anyway.
+      if (kDebugMode) logger.i(_redactForLog(jsonText));
       final (String cipher, Key key, IV iv) = await EncryptionUtil.encrypt(
         jsonText,
       );
@@ -167,7 +170,7 @@ class MainRemote {
           )
         : cipherText;
 
-    logger.i(_redactForLog(responseBody));
+    if (kDebugMode) logger.i(_redactForLog(responseBody));
 
     var info = json.decode(responseBody);
     var result = Response<dynamic>(
@@ -210,14 +213,14 @@ class MainRemote {
   }) async {
     Uri? url;
     try {
-      logger.i('url: $path');
+      if (kDebugMode) logger.i('url: $path');
       var request = await _formatRequestPayload(
         body: body,
         path: path,
         isAuthenticated: isAuthenticated,
         encrypt: encrypt,
       );
-      logger.i(_redactValue(body));
+      if (kDebugMode) logger.i(_redactValue(body));
 
       final payload = request['payload'];
       final iv = request.containsKey('iv') ? (request['iv'] as IV) : null;

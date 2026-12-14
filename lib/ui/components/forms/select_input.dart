@@ -422,6 +422,7 @@ class _FormSelectInputState extends State<FormSelectInput> {
       borderRadius: .circular(6),
       child: CachedNetworkImage(
         imageUrl: url,
+        memCacheWidth: 64,
         width: 32,
         height: 32,
         fit: .contain,

@@ -447,6 +447,7 @@ class WalletListItem extends StatelessWidget {
         ? fallback
         : CachedNetworkImage(
             imageUrl: images[i],
+            memCacheWidth: 80,
             fit: .contain,
             placeholder: (_, _) => fallback,
             errorWidget: (_, _, _) => image(i + 1),

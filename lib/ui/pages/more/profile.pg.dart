@@ -84,6 +84,10 @@ class _ProfilePageState extends State<ProfilePage> {
     if (file == null || !mounted) return;
 
     final bytes = await File(file.path).readAsBytes();
+    // The picked copy sits in the app cache; drop it now that it's in memory.
+    try {
+      await File(file.path).delete();
+    } catch (_) {}
     if (!mounted) return;
 
     setState(() {

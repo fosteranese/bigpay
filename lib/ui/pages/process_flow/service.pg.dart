@@ -211,6 +211,7 @@ class _ServicePageState extends State<ServicePage> {
                 leading: CachedNetworkImage(
                   imageUrl:
                       '${AppState.currentUser?.imageBaseUrl}${AppState.currentUser?.imageDirectory}/${item.icon}',
+                  memCacheWidth: 48,
                   width: 24,
                   height: 24,
                   placeholder: (context, url) => Icon(

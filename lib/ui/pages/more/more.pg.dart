@@ -464,6 +464,7 @@ class ProfileItem extends StatelessWidget {
                   backgroundColor: context.avatarBg,
                   child: CachedNetworkImage(
                     imageUrl: iconUrl!,
+                    memCacheWidth: 44,
                     width: 22,
                     height: 22,
                     placeholder: (context, url) => Icon(
