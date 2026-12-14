@@ -75,15 +75,26 @@ class _ExistingDeviceLoginPageState extends State<ExistingDeviceLoginPage> {
     return parts.take(2).map((p) => p[0].toUpperCase()).join();
   }
 
+  /// Memoised so the base64 avatar is decoded once, not on every rebuild of
+  /// this page (keyboard, visibility toggle, …).
+  String? _avatarRaw;
+  ImageProvider? _avatarImage;
+
   /// The saved base64 avatar, decoded, or null when it's absent/invalid.
   ImageProvider? get _avatar {
     final raw = AppState.currentUser?.profilePicture ?? '';
-    if (raw.isEmpty) return null;
-    try {
-      return MemoryImage(base64Decode(raw));
-    } catch (_) {
+    if (raw == _avatarRaw) return _avatarImage;
+    _avatarRaw = raw;
+    if (raw.isEmpty) {
+      _avatarImage = null;
       return null;
     }
+    try {
+      _avatarImage = MemoryImage(base64Decode(raw));
+    } catch (_) {
+      _avatarImage = null;
+    }
+    return _avatarImage;
   }
 
   /// Remembers the just-used password for biometric sign-in.

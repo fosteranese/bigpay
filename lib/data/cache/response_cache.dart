@@ -14,6 +14,20 @@ class ResponseCache {
   final Map<String, DataResponse> _memory = {};
   final Map<String, String> _latestKeyByEndpoint = {};
 
+  /// Cap on the in-memory tier. Distinct `(endpoint, payload)` keys are minted
+  /// for every filtered/parameterised query (history date ranges, mini
+  /// statements, form data…), so without a bound the map grows for the whole
+  /// session. The persistent Hive tier is untouched — an evicted key simply
+  /// falls back to a disk read.
+  static const _maxMemoryEntries = 64;
+
+  void _remember(String key, DataResponse response) {
+    _memory[key] = response;
+    while (_memory.length > _maxMemoryEntries) {
+      _memory.remove(_memory.keys.first);
+    }
+  }
+
   static String _hash(String value) =>
       sha256.convert(utf8.encode(value)).toString();
   static String keyFor(Action action) =>
@@ -31,7 +45,7 @@ class ResponseCache {
       if (stored == null || stored.isEmpty) return null;
 
       final response = DataResponse.fromMap(stored);
-      _memory[key] = response;
+      _remember(key, response);
       return response;
     } catch (ex) {
       logger.e('ResponseCache read failed for $key: $ex');
@@ -44,7 +58,7 @@ class ResponseCache {
     DataResponse response, {
     required String endpoint,
   }) {
-    _memory[key] = response;
+    _remember(key, response);
     _latestKeyByEndpoint[endpoint] = key;
     _db.add(key: key, payload: response.toMap());
     _db.add(

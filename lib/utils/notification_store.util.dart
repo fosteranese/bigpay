@@ -10,6 +10,11 @@ class NotificationStore {
 
   static const _key = 'notifications';
 
+  /// Keep only the most recent notifications — the list is otherwise unbounded
+  /// (it only clears on logout), and every read rewrites/parses/sorts the whole
+  /// thing.
+  static const _maxNotifications = 100;
+
   /// All notifications, newest first.
   static Future<List<PushNotification>> all() async {
     final record = await AppState.db.read(_key);
@@ -20,7 +25,8 @@ class NotificationStore {
         .map(PushNotification.fromMap)
         .toList();
     list.sort(
-      (a, b) => (b.sentTime ?? DateTime(0)).compareTo(a.sentTime ?? DateTime(0)),
+      (a, b) =>
+          (b.sentTime ?? DateTime(0)).compareTo(a.sentTime ?? DateTime(0)),
     );
     return list;
   }
@@ -32,7 +38,9 @@ class NotificationStore {
 
   static Future<void> _write(List<PushNotification> list) => AppState.db.add(
     key: _key,
-    payload: {'items': list.map((e) => e.toMap()).toList()},
+    payload: {
+      'items': list.take(_maxNotifications).map((e) => e.toMap()).toList(),
+    },
   );
 
   /// Adds (or replaces, by id) a notification at the top.

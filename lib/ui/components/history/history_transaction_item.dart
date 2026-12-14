@@ -40,13 +40,12 @@ class HistoryTransactionItem extends StatelessWidget {
     }
   }
 
+  static final _whitespace = RegExp(r'\s+');
+
   /// Up to two letters from the service name, for the avatar.
   String get _initials {
     final name = (record.formName ?? record.activityName ?? '').trim();
-    final words = name
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .toList();
+    final words = name.split(_whitespace).where((w) => w.isNotEmpty).toList();
     if (words.isEmpty) return '';
     if (words.length == 1) {
       return words.first.substring(0, min(2, words.first.length)).toUpperCase();

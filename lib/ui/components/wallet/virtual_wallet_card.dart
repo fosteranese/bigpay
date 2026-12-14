@@ -61,16 +61,16 @@ class _VirtualWalletCardState extends State<VirtualWalletCard> {
     super.dispose();
   }
 
+  static final _currencyPrefix = RegExp(
+    r'^(GH[S₵]?|₵)\s*',
+    caseSensitive: false,
+  );
+
   /// The balance with any leading currency prefix (GHS/GH/₵) removed, so the
   /// card's own "GHS " prefix isn't doubled.
   String _amount(String? value) {
     final raw = (value ?? '0.00').trim();
-    return raw
-        .replaceFirst(
-          RegExp(r'^(GH[S₵]?|₵)\s*', caseSensitive: false),
-          '',
-        )
-        .trim();
+    return raw.replaceFirst(_currencyPrefix, '').trim();
   }
 
   // Fund Wallet opens the "Top Up" form under the Transfers activity directly,
