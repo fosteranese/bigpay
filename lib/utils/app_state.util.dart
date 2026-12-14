@@ -6,6 +6,7 @@ import 'package:bigpay/data/models/auth_data/auth_data.dart';
 import 'package:bigpay/data/models/initialization_data/initialization_data.dart';
 import 'package:bigpay/models/actions/startup_action.dart';
 import 'package:bigpay/models/device_info.dart';
+import 'package:bigpay/utils/biometric.util.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_libphonenumber/flutter_libphonenumber.dart';
 import 'package:package_info_plus/package_info_plus.dart' as pip;
@@ -78,6 +79,9 @@ class AppState {
   /// Keeps only device-level state: theme, language, and the cached startup
   /// response (launch routing relies on it being cached — see app.dart).
   static Future<void> clearUserData() async {
+    // The password/PIN live in the biometric keychain/keystore, not the Hive
+    // box, so deleteAllExcept below would leave them for the next user.
+    await BiometricUtil.clear();
     final keep = {
       _themeKey,
       _localeKey,
