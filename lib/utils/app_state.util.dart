@@ -27,7 +27,12 @@ class AppState {
   /// so `currentUser != null` does NOT mean "signed in". Route guards and the
   /// idle timer must use this flag, which is set only on a fresh login and
   /// cleared on sign-out / account switch.
-  static bool isAuthenticated = false;
+  ///
+  /// Backed by a notifier so the idle timer can start/stop with the session
+  /// instead of ticking while signed out.
+  static final authNotifier = ValueNotifier<bool>(false);
+  static bool get isAuthenticated => authNotifier.value;
+  static set isAuthenticated(bool value) => authNotifier.value = value;
 
   /// The password from this session's password sign-in, held **in memory only**
   /// so enabling biometric login can seed the biometric-gated store immediately

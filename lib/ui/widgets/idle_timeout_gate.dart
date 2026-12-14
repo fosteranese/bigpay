@@ -48,16 +48,36 @@ class _IdleTimeoutGateState extends State<IdleTimeoutGate>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _remaining = _timeoutSeconds;
-    if (_timeoutSeconds > 0) {
-      _timer = Timer.periodic(_tickDuration, (_) => _onTick());
-    }
+    // Only tick while signed in — no 1 Hz wake-up on the login/onboarding
+    // screens, where there is nothing to time out.
+    AppState.authNotifier.addListener(_onAuthChanged);
+    if (AppState.isAuthenticated) _startTimer();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    AppState.authNotifier.removeListener(_onAuthChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _onAuthChanged() {
+    if (AppState.isAuthenticated) {
+      _remaining = _timeoutSeconds;
+      _signedIn = true;
+      _loggedOut = false;
+      _startTimer();
+    } else {
+      _timer?.cancel();
+      _timer = null;
+      _signedIn = false;
+    }
+  }
+
+  void _startTimer() {
+    if (_timeoutSeconds <= 0 || (_timer?.isActive ?? false)) return;
+    _timer = Timer.periodic(_tickDuration, (_) => _onTick());
   }
 
   @override

@@ -29,9 +29,12 @@ void bootstrap() {
 
       await Hive.initFlutter();
       await Database.init();
-      await AppState.loadTheme();
-      await AppState.loadLocale();
-      await AppState.loadDefaultSource();
+      // Independent DB reads — load them concurrently instead of serially.
+      await Future.wait([
+        AppState.loadTheme(),
+        AppState.loadLocale(),
+        AppState.loadDefaultSource(),
+      ]);
       // Purge any PIN/password older builds left in the Hive box — secrets now
       // live in biometric-gated storage.
       await BiometricUtil.purgeLegacySecrets();
