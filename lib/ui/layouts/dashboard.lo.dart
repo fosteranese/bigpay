@@ -1,5 +1,6 @@
 import 'package:bigpay/data/models/account/account.dart';
 import 'package:bigpay/l10n/app_localizations.dart';
+import 'package:bigpay/ui/components/glass_app_bar_blur.dart';
 import 'package:bigpay/ui/components/wallet/virtual_wallet_card.dart';
 import 'package:bigpay/ui/theme/app_theme.dart';
 import 'package:bigpay/ui/theme/app_typography.dart';
@@ -180,17 +181,11 @@ class _DashboardLayoutState extends State<DashboardLayout> {
               centerTitle: false,
               flexibleSpace: ValueListenableBuilder<double>(
                 valueListenable: _blurOpacity,
-                builder: (context, blur, _) => ClipRect(
-                  child: BackdropFilter(
-                    filter: .blur(
-                      sigmaX: 60 * blur,
-                      sigmaY: 60 * blur,
-                    ),
-                    child: Container(
-                      color: AppColors.white.withValues(
-                        alpha: 0.15 * blur,
-                      ),
-                    ),
+                builder: (context, blur, _) => GlassAppBarBlur(
+                  opacity: blur,
+                  maxSigma: 60,
+                  child: Container(
+                    color: AppColors.white.withValues(alpha: 0.15 * blur),
                   ),
                 ),
               ),

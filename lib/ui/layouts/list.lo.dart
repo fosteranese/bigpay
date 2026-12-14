@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:bigpay/l10n/app_localizations.dart';
 import 'package:bigpay/routes/app_router.dart';
 import 'package:bigpay/ui/components/app_refresh_indicator.dart';
+import 'package:bigpay/ui/components/glass_app_bar_blur.dart';
 import 'package:bigpay/ui/theme/app_theme.dart';
 import 'package:bigpay/ui/theme/app_typography.dart';
 import 'package:bigpay/ui/theme/responsive.dart';
@@ -136,22 +137,18 @@ class _ListLayoutState extends State<ListLayout> {
         bottom: widget.bottom,
         flexibleSpace: ValueListenableBuilder<double>(
           valueListenable: _blurOpacity,
-          builder: (context, blur, _) => ClipRect(
-            child: BackdropFilter(
-              filter: .blur(
-                sigmaX: 12 * blur,
-                sigmaY: 12 * blur,
+          builder: (context, blur, _) => GlassAppBarBlur(
+            opacity: blur,
+            maxSigma: 12,
+            child: Container(
+              margin: .only(
+                bottom: widget.appBarBottomColor,
               ),
-              child: Container(
-                margin: .only(
-                  bottom: widget.appBarBottomColor,
-                ),
-                color:
-                    widget.appBarColor ??
-                    context.appBarOverlay.withValues(
-                      alpha: blur,
-                    ),
-              ),
+              color:
+                  widget.appBarColor ??
+                  context.appBarOverlay.withValues(
+                    alpha: blur,
+                  ),
             ),
           ),
         ),

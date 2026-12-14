@@ -9,6 +9,7 @@ import 'package:bigpay/models/actions/services/get_service_categories_action.dar
 import 'package:bigpay/models/actions/services/get_service_form_data_action.dart';
 import 'package:bigpay/models/actions/services/resolve_collection_institution_action.dart';
 import 'package:bigpay/ui/components/app_refresh_indicator.dart';
+import 'package:bigpay/ui/components/glass_app_bar_blur.dart';
 import 'package:bigpay/ui/components/process_builder.dart';
 import 'package:bigpay/ui/components/skeleton/skeleton.dart';
 import 'package:bigpay/ui/components/wallet/virtual_wallet_card.dart';
@@ -352,17 +353,11 @@ class _DashboardPageState extends State<DashboardPage>
                     centerTitle: false,
                     flexibleSpace: ValueListenableBuilder<double>(
                       valueListenable: _blurOpacity,
-                      builder: (context, blur, _) => ClipRect(
-                        child: BackdropFilter(
-                          filter: .blur(
-                            sigmaX: 12 * blur,
-                            sigmaY: 12 * blur,
-                          ),
-                          child: Container(
-                            color: AppColors.white.withValues(
-                              alpha: 0.15 * blur,
-                            ),
-                          ),
+                      builder: (context, blur, _) => GlassAppBarBlur(
+                        opacity: blur,
+                        maxSigma: 12,
+                        child: Container(
+                          color: AppColors.white.withValues(alpha: 0.15 * blur),
                         ),
                       ),
                     ),

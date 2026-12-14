@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:bigpay/l10n/app_localizations.dart';
 import 'package:bigpay/ui/components/app_refresh_indicator.dart';
+import 'package:bigpay/ui/components/glass_app_bar_blur.dart';
 import 'package:bigpay/ui/theme/app_theme.dart';
 import 'package:bigpay/ui/theme/app_typography.dart';
 import 'package:bigpay/ui/theme/assets/app_images.dart';
@@ -335,22 +336,18 @@ class _MainLayoutState extends State<MainLayout> {
                   widget.flexibleSpace ??
                   ValueListenableBuilder<double>(
                     valueListenable: _blurOpacity,
-                    builder: (context, blur, _) => ClipRect(
-                      child: BackdropFilter(
-                        filter: .blur(
-                          sigmaX: 12 * blur,
-                          sigmaY: 12 * blur,
+                    builder: (context, blur, _) => GlassAppBarBlur(
+                      opacity: blur,
+                      maxSigma: 12,
+                      child: Container(
+                        margin: .only(
+                          bottom: widget.appBarBottomColor,
                         ),
-                        child: Container(
-                          margin: .only(
-                            bottom: widget.appBarBottomColor,
-                          ),
-                          color:
-                              widget.appBarColor ??
-                              context.appBarOverlay.withValues(
-                                alpha: blur,
-                              ),
-                        ),
+                        color:
+                            widget.appBarColor ??
+                            context.appBarOverlay.withValues(
+                              alpha: blur,
+                            ),
                       ),
                     ),
                   ),
