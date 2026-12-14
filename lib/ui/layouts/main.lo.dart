@@ -112,7 +112,7 @@ class _MainLayoutState extends State<MainLayout> {
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      _blurOpacity.value = _scrollController.offset > 0 ? 1.0 : 0.0;
+      _blurOpacity.value = (_scrollController.offset / 80).clamp(0.0, 1.0);
     });
   }
 
@@ -335,13 +335,22 @@ class _MainLayoutState extends State<MainLayout> {
                   widget.flexibleSpace ??
                   ValueListenableBuilder<double>(
                     valueListenable: _blurOpacity,
-                    builder: (context, blur, _) => Container(
-                      margin: .only(
-                        bottom: widget.appBarBottomColor,
-                      ),
-                      // Scrim, not a scroll-blur (see list.lo.dart).
-                      color: (widget.appBarColor ?? context.cardBg).withValues(
-                        alpha: blur,
+                    builder: (context, blur, _) => ClipRect(
+                      child: BackdropFilter(
+                        filter: .blur(
+                          sigmaX: 12 * blur,
+                          sigmaY: 12 * blur,
+                        ),
+                        child: Container(
+                          margin: .only(
+                            bottom: widget.appBarBottomColor,
+                          ),
+                          color:
+                              widget.appBarColor ??
+                              context.appBarOverlay.withValues(
+                                alpha: blur,
+                              ),
+                        ),
                       ),
                     ),
                   ),

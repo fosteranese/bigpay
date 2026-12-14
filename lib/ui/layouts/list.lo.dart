@@ -62,7 +62,7 @@ class _ListLayoutState extends State<ListLayout> {
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      _blurOpacity.value = _scrollController.offset > 0 ? 1.0 : 0.0;
+      _blurOpacity.value = (_scrollController.offset / 80).clamp(0.0, 1.0);
     });
   }
 
@@ -136,15 +136,22 @@ class _ListLayoutState extends State<ListLayout> {
         bottom: widget.bottom,
         flexibleSpace: ValueListenableBuilder<double>(
           valueListenable: _blurOpacity,
-          builder: (context, blur, _) => Container(
-            margin: .only(
-              bottom: widget.appBarBottomColor,
-            ),
-            // Scrim instead of a scroll-blur: fades to the page background as
-            // content scrolls under the bar. A BackdropFilter re-blurs the
-            // moving backdrop every frame and janks on low-end devices.
-            color: (widget.appBarColor ?? context.cardBg).withValues(
-              alpha: blur,
+          builder: (context, blur, _) => ClipRect(
+            child: BackdropFilter(
+              filter: .blur(
+                sigmaX: 12 * blur,
+                sigmaY: 12 * blur,
+              ),
+              child: Container(
+                margin: .only(
+                  bottom: widget.appBarBottomColor,
+                ),
+                color:
+                    widget.appBarColor ??
+                    context.appBarOverlay.withValues(
+                      alpha: blur,
+                    ),
+              ),
             ),
           ),
         ),
