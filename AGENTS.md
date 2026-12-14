@@ -16,7 +16,9 @@
   `bucket: "all"` for the full matrix → `/tmp/bigpay-uiux/`.
 - **Restart required:** skills/plugins under `.opencode/` load at startup;
   after editing them, ask the user to restart opencode.
-- Tests: `flutter test` currently has 6 failing tests
-  (`service_form_test.dart`, `message_util_test.dart`) caused by test
-  harnesses pumping `MaterialApp` without `AppLocalizations.delegate` —
-  unrelated to app code until fixed.
+- Tests: `flutter test` currently has 7 failing tests —
+  `service_form_test.dart` and `message_util_test.dart` fail because their
+  harnesses pump `MaterialApp` without `AppLocalizations.delegate`, and
+  `kyc_screens_fit_test.dart`'s "selfie info fits at 375.0x667.0" also fails
+  on a clean HEAD. All pre-date current work; unrelated to app code until
+  fixed.
