@@ -12,10 +12,14 @@ class Lov extends Equatable {
 
   const Lov({this.lovTitle, this.lovValue, this.icon});
 
+  /// Reads both key casings: the form definition carries `lovTitle`/`lovValue`,
+  /// while values the backend builds at verify time (e.g. a dependent select's
+  /// options) come back as `LovTitle`/`LovValue`. Numeric values are coerced
+  /// rather than cast, so an id like `1` can't throw.
   factory Lov.fromMap(Map<String, dynamic> data) => Lov(
-    lovTitle: data['lovTitle'] as String?,
-    lovValue: data['lovValue'] as String?,
-    icon: (data['lovIcon'] ?? data['icon'] ?? data['image']) as String?,
+    lovTitle: (data['lovTitle'] ?? data['LovTitle'])?.toString(),
+    lovValue: (data['lovValue'] ?? data['LovValue'])?.toString(),
+    icon: (data['lovIcon'] ?? data['icon'] ?? data['image'])?.toString(),
   );
 
   Map<String, dynamic> toMap() => {

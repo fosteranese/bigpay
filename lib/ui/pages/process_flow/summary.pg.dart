@@ -26,6 +26,7 @@ import 'package:bigpay/ui/theme/app_theme.dart';
 import 'package:bigpay/ui/theme/app_typography.dart';
 import 'package:bigpay/utils/app_state.util.dart';
 import 'package:bigpay/utils/authentication.util.dart';
+import 'package:bigpay/utils/lov.util.dart';
 import 'package:bigpay/utils/message.util.dart';
 import 'package:bigpay/utils/payee.util.dart';
 import 'package:bigpay/utils/transaction_validation.util.dart';
@@ -98,7 +99,18 @@ class _SummaryPageState extends State<SummaryPage> {
   void initState() {
     super.initState();
 
-    final fields = widget.formData?.fieldsDatum ?? const [];
+    final verified = widget.verification?.formData ?? const {};
+
+    // A dependent select's options only exist after verification: the field is
+    // defined with no `lov`, and `verifyForm` returns them as the field's
+    // value (see [verifiedLov]). Resolve them here so the control renders real
+    // choices — the widget itself reads options straight off the datum.
+    final fields = (widget.formData?.fieldsDatum ?? const [])
+        .map((f) {
+          final options = verifiedLov(verified[f.field?.fieldName]);
+          return options == null ? f : f.copyWith(lov: options);
+        })
+        .toList();
 
     bool isEditable(GeneralFlowFieldsDatum f) =>
         f.field?.fieldVisible == 1 &&
@@ -115,13 +127,16 @@ class _SummaryPageState extends State<SummaryPage> {
     //   editable.insert(0, editable.removeAt(amountIndex));
     // }
 
-    final verified = widget.verification?.formData ?? const {};
     _editableItems = editable.map((item) {
       final name = item.field?.fieldName;
+      final raw = name == null ? null : verified[name];
+      // A list in the verified data is a set of options, not a value —
+      // stringifying it would put "[{LovTitle: …}]" in the field and, because
+      // that counts as non-empty, let an unmade selection pass validation.
+      final existing = raw is List ? null : raw?.toString();
       // Freshly verified values win; a saved beneficiary fills the fields
       // verification didn't touch (so "edit & send" opens with everything the
       // user saved); the form's own default is the last resort.
-      final existing = (name == null ? null : verified[name])?.toString();
       final text = (existing != null && existing.isNotEmpty)
           ? existing
           : (payeePrefillValue(widget.payee, item) ?? initialFieldValue(item));
