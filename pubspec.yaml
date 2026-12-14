@@ -1,7 +1,7 @@
 name: bigpay
 description: "Secure digital banking — send money, pay bills, and manage wallets in real time."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 1.0.20+1020
+version: 1.0.21+1021
 
 environment:
   sdk: ^3.12.2
@@ -74,6 +74,16 @@ dependency_overrides:
   # copy switches to `proguard-android-optimize.txt`.
   flutter_inappwebview_android:
     path: third_party/flutter_inappwebview_android
+
+  # local_auth_android 2.3.2 breaks release builds on this AGP 9.3.1 toolchain:
+  # GeneratedPluginRegistrant then fails with "cannot find symbol ...
+  # io.flutter.plugins.localauth.LocalAuthPlugin", i.e. the module's Kotlin
+  # classes never reach :app's java compile classpath. The only build-relevant
+  # difference from 2.3.1 is that 2.3.2 deletes the plugin's
+  # `android/src/main/res/`. Confirmed from a clean build (not stale state);
+  # 2.3.1 builds fine. 2.3.2 is the latest published version, so there is
+  # nothing to upgrade to yet — drop this pin once upstream fixes it.
+  local_auth_android: 2.3.1
 
 # App launch icon — generate with `dart run flutter_launcher_icons`.
 flutter_launcher_icons:
