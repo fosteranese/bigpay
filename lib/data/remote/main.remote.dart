@@ -47,18 +47,20 @@ class MainRemote {
 
   /// Builds the HTTPS client used for every API call.
   ///
-  /// Trust is anchored at a single CA: `assets/cert/main.pem` holds only the
-  /// Let's Encrypt `ISRG Root YR` certificate and system roots are switched
-  /// off (`withTrustedRoots: false`), so a request can only succeed when the
-  /// server's chain validates to that root. The asset previously bundled the
-  /// server's 2026 leaf and its YR1 intermediate as well; both were removed —
-  /// the leaf is expired, YR1 isn't in the current chain (the server now
-  /// serves YR2), and only the root acts as the trust anchor.
+  /// Trust is pinned to the two Let's Encrypt **intermediate** CAs that issue
+  /// this server's certificate — YR2 (in use, `assets/cert/main.pem`) and YR1
+  /// (kept as a backup) — with system roots switched off
+  /// (`withTrustedRoots: false`). The old bundle also carried the server's
+  /// (now expired) 2026 leaf and the Root YR CA; both are dropped: a leaf pin
+  /// would break on every 60–90 day renewal, while a root anchor trusts any
+  /// future intermediate under Root YR (e.g. YR3+).
   ///
-  /// This is CA-scoped pinning, not leaf/public-key pinning: a certificate
-  /// Let's Encrypt issues for this host under Root YR is accepted, so the
-  /// ~60–90 day renewals don't break the app. Tightening to a leaf or SPKI
-  /// pin means shipping an update on every renewal.
+  /// Pinning the intermediate accepts renewed leaves, and accepts either
+  /// intermediate, while rejecting any other CA or intermediate even if it
+  /// chains to Root YR. Both intermediates are valid to Sep 2028; when
+  /// Let's Encrypt rotates to a new intermediate this asset must be updated,
+  /// so check the server's chain (`openssl s_client -showcerts`) before a
+  /// release that could ship near that date.
   static Future<IOClient> _createPinnedClient() async {
     final sslCert = await rootBundle.load(
       'assets/cert/main.pem',
