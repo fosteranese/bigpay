@@ -22,3 +22,13 @@
   `kyc_screens_fit_test.dart`'s "selfie info fits at 375.0x667.0" also fails
   on a clean HEAD. All pre-date current work; unrelated to app code until
   fixed.
+- `.env` changes need a cache-cleared codegen: an incremental
+  `dart run build_runner build` skips envied (it keys on the Dart source's
+  hash, not `.env`), so `lib/env/env.g.dart` keeps stale values. Run
+  `rm -rf .dart_tool/build && dart run build_runner build` after editing
+  `.env` and verify the generated file's mtime/size changed.
+- Do not run `dart pub upgrade` / `flutter pub get`-style re-resolution on
+  this repo: it floats ~44 packages and breaks codegen (`analyzer 14.8.0` +
+  `build_runner 2.17.1` throw `NoSuchMethodError` on `_Resource.provider`).
+  The committed `pubspec.lock` is the tested set; restore it with
+  `git checkout -- pubspec.lock` if it drifts.
