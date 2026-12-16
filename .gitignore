@@ -52,6 +52,11 @@ app.*.map.json
 
 # Secrets
 figma_token.md
+
+# Android upload keystore — never commit signing secrets.
+/android/key.properties
+**/*.jks
+**/*.keystore
 # Widget Preview related
 .widget_preview/
 

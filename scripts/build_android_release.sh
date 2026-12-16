@@ -18,8 +18,9 @@
 #                                       Flutter snapshot, hence the
 #                                       "unobfuscated DWARF" warning.
 #
-# Note: shipping the AAB to Play needs a real upload keystore (see the
-# debug-signing TODO in android/app/build.gradle.kts).
+# Note: a Play release uses the upload key from android/key.properties
+# (ignored by git; falls back to debug signing when absent, which Play
+# rejects). See android/app/build.gradle.kts.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
