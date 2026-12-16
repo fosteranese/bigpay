@@ -45,6 +45,20 @@ class MainRemote {
     }
   }
 
+  /// Builds the HTTPS client used for every API call.
+  ///
+  /// Trust is anchored at a single CA: `assets/cert/main.pem` holds only the
+  /// Let's Encrypt `ISRG Root YR` certificate and system roots are switched
+  /// off (`withTrustedRoots: false`), so a request can only succeed when the
+  /// server's chain validates to that root. The asset previously bundled the
+  /// server's 2026 leaf and its YR1 intermediate as well; both were removed —
+  /// the leaf is expired, YR1 isn't in the current chain (the server now
+  /// serves YR2), and only the root acts as the trust anchor.
+  ///
+  /// This is CA-scoped pinning, not leaf/public-key pinning: a certificate
+  /// Let's Encrypt issues for this host under Root YR is accepted, so the
+  /// ~60–90 day renewals don't break the app. Tightening to a leaf or SPKI
+  /// pin means shipping an update on every renewal.
   static Future<IOClient> _createPinnedClient() async {
     final sslCert = await rootBundle.load(
       'assets/cert/main.pem',

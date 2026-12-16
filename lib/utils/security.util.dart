@@ -38,7 +38,11 @@ class SecurityUtil {
             Env.androidSigningCertHashes,
           if (Env.androidSigningCertHashUpload.isNotEmpty)
             Env.androidSigningCertHashUpload,
-          if (Env.androidSigningCertHashDebug.isNotEmpty)
+          // Debug keystore is trusted in debug builds only. There `isProd`
+          // is false so this list never blocks; listing it in release would
+          // let a debug-signed copy pass the production integrity check.
+          // Release builds must carry the upload key or Play's app-signing key.
+          if (kDebugMode && Env.androidSigningCertHashDebug.isNotEmpty)
             Env.androidSigningCertHashDebug,
         ],
       ),

@@ -286,8 +286,11 @@ class _CardChallengeViewState extends State<_CardChallengeView> {
           allowFileAccessFromFileURLs: false,
           allowUniversalAccessFromFileURLs: false,
           mixedContentMode: MixedContentMode.MIXED_CONTENT_NEVER_ALLOW,
+          // Least privilege: the challenge page is third-party (Cardinal /
+          // issuer) content and has no need for the camera or microphone.
+          // Wallet / passkey permissions stay for 3-D Secure 2 step-up.
           iframeAllow:
-              "camera *; microphone *; payment *; publickey-credentials-get *; publickey-credentials-create *",
+              "payment *; publickey-credentials-get *; publickey-credentials-create *",
         ),
         onWebViewCreated: (controller) {
           controller.addJavaScriptHandler(
