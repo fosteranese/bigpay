@@ -24,6 +24,13 @@ class SecurityUtil {
 
   static bool _started = false;
 
+  /// Splits an env value into individual Base64 certificate hashes, so a
+  /// single field can carry several certs (e.g. Play's Classical and
+  /// Post-quantum app-signing keys) separated by commas or whitespace.
+  static Iterable<String> _hashes(String raw) => raw
+      .split(RegExp(r'[,\s]+'))
+      .where((hash) => hash.isNotEmpty);
+
   /// Starts FreeRASP. Safe to call more than once — only the first call starts
   /// the SDK.
   static Future<void> checkSecurity() async {
@@ -34,16 +41,13 @@ class SecurityUtil {
       androidConfig: AndroidConfig(
         packageName: Env.androidBundleId,
         certificateHashes: [
-          if (Env.androidSigningCertHashes.isNotEmpty)
-            Env.androidSigningCertHashes,
-          if (Env.androidSigningCertHashUpload.isNotEmpty)
-            Env.androidSigningCertHashUpload,
+          ..._hashes(Env.androidSigningCertHashes),
+          ..._hashes(Env.androidSigningCertHashUpload),
           // Debug keystore is trusted in debug builds only. There `isProd`
           // is false so this list never blocks; listing it in release would
           // let a debug-signed copy pass the production integrity check.
           // Release builds must carry the upload key or Play's app-signing key.
-          if (kDebugMode && Env.androidSigningCertHashDebug.isNotEmpty)
-            Env.androidSigningCertHashDebug,
+          if (kDebugMode) ..._hashes(Env.androidSigningCertHashDebug),
         ],
       ),
       iosConfig: IOSConfig(
@@ -73,6 +77,10 @@ class SecurityUtil {
 
   static void _report(String threat) {
     logger.e('Security threat detected: $threat');
+    // `logger` uses the development filter, so release builds emit nothing —
+    // debugPrint still reaches logcat so a blocked Play install can be
+    // diagnosed from `adb logcat` (threat name only, no user data).
+    debugPrint('BigPay RASP threat: $threat');
 
     // Only release builds block — see the class doc.
     if (!kReleaseMode) return;
