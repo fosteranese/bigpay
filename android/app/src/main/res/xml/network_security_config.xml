@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enforce TLS for every native/plugin network path (WebView, platform
+     HTTP, image loaders) and pin the system trust anchors. Dart's own
+     pinned HttpClient is configured separately in main.remote.dart. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

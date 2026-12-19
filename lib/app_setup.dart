@@ -9,6 +9,11 @@ import 'package:bigpay/app.dart';
 import 'package:bigpay/data/database/db.dart';
 import 'package:bigpay/logger.dart';
 import 'package:bigpay/utils/app.util.dart';
+import 'package:bigpay/utils/app_state.util.dart';
+import 'package:bigpay/utils/biometric.util.dart';
+import 'package:bigpay/utils/connectivity.util.dart';
+import 'package:bigpay/utils/security.util.dart';
+import 'package:bigpay/ui/components/history/receipt_pdf.dart';
 
 void bootstrap() {
   runZonedGuarded(
@@ -17,19 +22,33 @@ void bootstrap() {
 
       SystemChrome.setPreferredOrientations([
         DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
       ]);
 
       await Hive.initFlutter();
       await Database.init();
+      // Independent DB reads — load them concurrently instead of serially.
+      await Future.wait([
+        AppState.loadTheme(),
+        AppState.loadLocale(),
+        AppState.loadDefaultSource(),
+      ]);
+      // Purge any PIN/password older builds left in the Hive box — secrets now
+      // live in biometric-gated storage.
+      await BiometricUtil.purgeLegacySecrets();
+      // Remove receipt PDFs a previous share left in the temp directory.
+      unawaited(ReceiptPdf.cleanupStale());
+      ConnectivityUtil.init();
 
-      // `init` populates CountryManager, which AppUtil.getInfo reads to resolve
-      // the country list. Without it the list is empty.
+      // Runtime app self-protection (root/jailbreak, hooks, tampering, …).
+      // Started without awaiting so a slow SDK check never delays first paint;
+      // threats surface through SecurityGate.
+      unawaited(SecurityUtil.checkSecurity());
+
       await init();
 
-      // Device details ride on the `meta` of every backend request, so they
-      // have to be resolved before the app — and its startup call — exists. A
-      // failure here is logged rather than fatal: the app still starts and the
-      // backend rejects the request, which surfaces as the app error page.
       try {
         await AppUtil.getInfo();
       } catch (ex, stack) {

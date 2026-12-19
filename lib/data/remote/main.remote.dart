@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:bigpay/utils/app.util.dart';
 import 'package:bigpay/utils/app_state.util.dart';
 import 'package:encrypt/encrypt.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:http/io_client.dart';
 
@@ -44,6 +45,22 @@ class MainRemote {
     }
   }
 
+  /// Builds the HTTPS client used for every API call.
+  ///
+  /// Trust is pinned to the two Let's Encrypt **intermediate** CAs that issue
+  /// this server's certificate — YR2 (in use, `assets/cert/main.pem`) and YR1
+  /// (kept as a backup) — with system roots switched off
+  /// (`withTrustedRoots: false`). The old bundle also carried the server's
+  /// (now expired) 2026 leaf and the Root YR CA; both are dropped: a leaf pin
+  /// would break on every 60–90 day renewal, while a root anchor trusts any
+  /// future intermediate under Root YR (e.g. YR3+).
+  ///
+  /// Pinning the intermediate accepts renewed leaves, and accepts either
+  /// intermediate, while rejecting any other CA or intermediate even if it
+  /// chains to Root YR. Both intermediates are valid to Sep 2028; when
+  /// Let's Encrypt rotates to a new intermediate this asset must be updated,
+  /// so check the server's chain (`openssl s_client -showcerts`) before a
+  /// release that could ship near that date.
   static Future<IOClient> _createPinnedClient() async {
     final sslCert = await rootBundle.load(
       'assets/cert/main.pem',
@@ -67,6 +84,49 @@ class MainRemote {
     return IOClient(client);
   }
 
+  /// Keys whose values must never appear in a log line — card data, PINs,
+  /// passwords and session/access tokens.
+  static const _redactedKeys = {
+    'cardnumber',
+    'cvv',
+    'cvv2',
+    'pin',
+    'password',
+    'newpassword',
+    'confirmpassword',
+    'token',
+    'accesstoken',
+    'cardtoken',
+    'refreshtoken',
+    'sessionid',
+    'secretanswer',
+    'otp',
+  };
+
+  /// Masks sensitive fields in a request/response body before it is logged.
+  /// Never throws — a body that isn't JSON is hidden entirely.
+  static String _redactForLog(String body) {
+    try {
+      return json.encode(_redactValue(json.decode(body)));
+    } catch (_) {
+      return '***';
+    }
+  }
+
+  static dynamic _redactValue(dynamic value) {
+    if (value is Map) {
+      return value.map((key, v) {
+        final name = key.toString().toLowerCase();
+        return MapEntry(
+          key,
+          _redactedKeys.contains(name) ? '***' : _redactValue(v),
+        );
+      });
+    }
+    if (value is List) return value.map(_redactValue).toList();
+    return value;
+  }
+
   Future<Map<String, dynamic>> _formatRequestPayload({
     required String path,
     required Map<String, dynamic>? body,
@@ -77,6 +137,7 @@ class MainRemote {
     Map<String, dynamic> data = {
       'meta': appInfo.toMap(),
     };
+    data['meta']['locale'] = AppState.effectiveLocaleCode;
 
     if (body != null) {
       final finalBody = Map<String, dynamic>.from(body);
@@ -85,13 +146,17 @@ class MainRemote {
       data['payLoad'] = finalBody;
     }
 
-    if (isAuthenticated) {
-      data['meta']['sessionId'] = AppState.currentUser.sessionId;
+    if (isAuthenticated && AppState.currentUser != null) {
+      data['meta']['sessionId'] = AppState.currentUser!.sessionId;
     }
 
     if (encrypt) {
       final jsonText = json.encode(data);
-      logger.i(jsonText);
+      // Redact card/PIN/credential fields before logging — debug logs must
+      // never carry a PAN, CVV, PIN, password or session token. Guarded by
+      // kDebugMode so the redaction (a full parse+encode) doesn't run in
+      // release, where logging is discarded anyway.
+      if (kDebugMode) logger.i(_redactForLog(jsonText));
       final (String cipher, Key key, IV iv) = await EncryptionUtil.encrypt(
         jsonText,
       );
@@ -121,7 +186,7 @@ class MainRemote {
           )
         : cipherText;
 
-    logger.i(responseBody);
+    if (kDebugMode) logger.i(_redactForLog(responseBody));
 
     var info = json.decode(responseBody);
     var result = Response<dynamic>(
@@ -164,14 +229,14 @@ class MainRemote {
   }) async {
     Uri? url;
     try {
-      logger.i('url: $path');
+      if (kDebugMode) logger.i('url: $path');
       var request = await _formatRequestPayload(
         body: body,
         path: path,
         isAuthenticated: isAuthenticated,
         encrypt: encrypt,
       );
-      logger.i(body);
+      if (kDebugMode) logger.i(_redactValue(body));
 
       final payload = request['payload'];
       final iv = request.containsKey('iv') ? (request['iv'] as IV) : null;
