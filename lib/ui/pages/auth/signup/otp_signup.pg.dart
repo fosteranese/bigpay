@@ -10,9 +10,11 @@ import 'package:bigpay/ui/components/forms/button.dart';
 import 'package:bigpay/ui/components/forms/otp_input.dart';
 import 'package:bigpay/ui/components/process_builder.dart';
 import 'package:bigpay/ui/layouts/main.lo.dart';
+import 'package:bigpay/ui/pages/auth/signin/signin.dart';
 import 'package:bigpay/ui/pages/auth/signup/signup.dart';
 import 'package:bigpay/ui/theme/app_theme.dart';
 import 'package:bigpay/ui/theme/app_typography.dart';
+import 'package:bigpay/utils/auth_error.util.dart';
 import 'package:bigpay/utils/message.util.dart';
 
 class OtpSignUpPage extends StatefulWidget {
@@ -96,9 +98,22 @@ class _OtpSignUpPageState extends State<OtpSignUpPage> {
 
             if (snapshot.hasError) {
               _otpKey.currentState?.clear();
+              final error = snapshot.error!;
+              if (isPhoneAlreadyRegistered(error)) {
+                if (SignUp.phoneNumber.isNotEmpty) {
+                  SignIn.phoneNumber = SignUp.phoneNumber;
+                }
+                MessageUtil.displayErrorDialog(
+                  context,
+                  message: error.message,
+                  onOkPressed: () =>
+                      AppRouter.router.go(NewLoginPage.route.path),
+                );
+                return;
+              }
               MessageUtil.displayErrorDialog(
                 context,
-                message: snapshot.error!.message,
+                message: error.message,
               );
               return;
             }
@@ -134,10 +149,10 @@ class _OtpSignUpPageState extends State<OtpSignUpPage> {
         bottomNav: ValueListenableBuilder(
           valueListenable: _otp,
           builder: (context, value, child) {
-              return FormButton(
-                onPressed: _onVerify,
-                enabled: value.length == (_data.otpData?.length ?? 6),
-                text: AppLocalizations.of(context)!.commonContinue,
+            return FormButton(
+              onPressed: _onVerify,
+              enabled: value.length == (_data.otpData?.length ?? 6),
+              text: AppLocalizations.of(context)!.commonContinue,
             );
           },
         ),

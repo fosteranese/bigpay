@@ -7,6 +7,7 @@ export 'start_signup.pg.dart';
 class SignUp {
   SignUp._();
 
+  static String phoneNumber = '';
   static String registrationId = '';
   static String secretQuestion = '';
   static String secretAnswer = '';

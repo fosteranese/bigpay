@@ -10,10 +10,12 @@ import 'package:bigpay/ui/components/forms/button.dart';
 import 'package:bigpay/ui/components/forms/pin_unified_input.dart';
 import 'package:bigpay/ui/components/process_builder.dart';
 import 'package:bigpay/ui/layouts/main.lo.dart';
+import 'package:bigpay/ui/pages/auth/signin/signin.dart';
 import 'package:bigpay/ui/pages/auth/signup/signup.dart';
 import 'package:bigpay/ui/theme/app_theme.dart';
 import 'package:bigpay/ui/theme/app_typography.dart';
 import 'package:bigpay/ui/theme/assets/app_images.dart';
+import 'package:bigpay/utils/auth_error.util.dart';
 import 'package:bigpay/utils/message.util.dart';
 
 class PinSignUpPage extends StatefulWidget {
@@ -85,9 +87,21 @@ class _PinSignUpPageState extends State<PinSignUpPage> {
         }
 
         if (snapshot.hasError) {
+          final error = snapshot.error!;
+          if (isPhoneAlreadyRegistered(error)) {
+            if (SignUp.phoneNumber.isNotEmpty) {
+              SignIn.phoneNumber = SignUp.phoneNumber;
+            }
+            MessageUtil.displayErrorDialog(
+              context,
+              message: error.message,
+              onOkPressed: () => AppRouter.router.go(NewLoginPage.route.path),
+            );
+            return;
+          }
           MessageUtil.displayErrorDialog(
             context,
-            message: snapshot.error!.message,
+            message: error.message,
           );
           return;
         }

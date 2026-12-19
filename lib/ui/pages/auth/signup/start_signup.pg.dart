@@ -14,6 +14,7 @@ import 'package:bigpay/ui/pages/auth/signup/signup.dart';
 import 'package:bigpay/ui/theme/app_theme.dart';
 import 'package:bigpay/ui/theme/app_typography.dart';
 import 'package:bigpay/utils/app_state.util.dart';
+import 'package:bigpay/utils/auth_error.util.dart';
 import 'package:bigpay/utils/message.util.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -94,9 +95,23 @@ class _StartSignUpPageState extends State<StartSignUpPage> {
           }
 
           if (snapshot.hasError) {
+            final error = snapshot.error!;
+            if (isPhoneAlreadyRegistered(error)) {
+              // The number already has an account — hand the user over to
+              // sign-in with what they typed already filled in.
+              if (SignUp.phoneNumber.isNotEmpty) {
+                SignIn.phoneNumber = SignUp.phoneNumber;
+              }
+              MessageUtil.displayErrorDialog(
+                context,
+                message: error.message,
+                onOkPressed: () => AppRouter.router.go(NewLoginPage.route.path),
+              );
+              return;
+            }
             MessageUtil.displayErrorDialog(
               context,
-              message: snapshot.error!.message,
+              message: error.message,
             );
             return;
           }
@@ -179,7 +194,9 @@ class _StartSignUpPageState extends State<StartSignUpPage> {
 
     if (!_formKey.currentState!.validate()) return;
 
-    if (_phone.text.text.trim().isEmpty) return;
+    final phone = _phone.text.text.trim();
+    if (phone.isEmpty) return;
+    SignUp.phoneNumber = phone;
 
     // Registering a new account on this device — wipe the previous user's
     // data first (awaited, so it can't race the new session's responses).
